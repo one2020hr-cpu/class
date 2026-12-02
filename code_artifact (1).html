@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <!-- 뷰포트 설정: 모바일 및 태블릿, 데스크톱에서 자연스러운 스케일링 보장 -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>서정(抒情) — 시를 감상하는 공간</title>
+
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- 한글 서체 로드: 고운 바탕(시 본문), 프리텐다드(UI), 마루 부리(포인트) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=MaruBuri:wght@300;400;600&family=Pretendard:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            poem: ['"Gowun Batang"', '"MaruBuri"', 'serif'],
+            maru: ['"MaruBuri"', 'serif'],
+            sans: ['"Pretendard"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          keyframes: {
+            fadeSlideUp: {
+              '0%': { opacity: '0', transform: 'translateY(10px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            softPulse: {
+              '0%, 100%': { opacity: '0.55' },
+              '50%': { opacity: '1' },
+            },
+          },
+          animation: {
+            fadeSlideUp: 'fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            softPulse: 'softPulse 2.4s ease-in-out infinite',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* 커스텀 스크롤바 및 감성적 종이 질감 배경 */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* 은은한 한지/문고지 느낌의 배경 패턴 */
+    .paper-texture-light {
+      background-color: #faf7f2;
+      background-image:
+        radial-gradient(at 15% 10%, rgba(217, 199, 174, 0.22) 0px, transparent 50%),
+        radial-gradient(at 88% 85%, rgba(182, 196, 184, 0.2) 0px, transparent 52%);
+    }
+
+    .paper-texture-dark {
+      background-color: #121316;
+      background-image:
+        radial-gradient(at 18% 15%, rgba(68, 76, 98, 0.24) 0px, transparent 52%),
+        radial-gradient(at 85% 82%, rgba(56, 72, 66, 0.18) 0px, transparent 55%);
+    }
+
+    /* 세로쓰기 모드 지원 클래스 */
+    .vertical-poem {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      max-height: 68vh;
+      margin: 0 auto;
+    }
+
+    /* 토스트 메시지 애니메이션 */
+    .toast-enter {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .toast-exit {
+      transform: translateY(16px);
+      opacity: 0;
+    }
+  </style>
+</head>
+
+<body class="paper-texture-light dark:paper-texture-dark text-stone-800 dark:text-stone-200 transition-colors duration-500 min-h-screen flex flex-col">
+
+  <!-- 상단 네비게이션 바 -->
+  <header id="topHeader" class="sticky top-0 z-30 backdrop-blur-md bg-[#faf7f2]/85 dark:bg-[#121316]/85 border-b border-stone-200/80 dark:border-stone-800/80 transition-colors duration-300">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- 로고 및 타이틀 -->
+      <button
+        id="homeBtn"
+        type="button"
+        class="flex items-center gap-2.5 text-left rounded-xl p-1.5 -ml-1.5 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 transition"
+        aria-label="서정 홈으로 이동"
+      >
+        <span class="w-8 h-8 rounded-xl bg-amber-900/10 dark:bg-amber-200/10 border border-amber-900/15 dark:border-amber-200/15 flex items-center justify-center font-poem font-bold text-amber-950 dark:text-amber-200 text-base">
+          詩
+        </span>
+        <div>
+          <span class="font-poem font-bold text-lg tracking-tight text-stone-900 dark:text-stone-100">서정</span>
+          <span class="hidden sm:inline-block ml-2 text-xs text-stone-500 dark:text-stone-400">조용히 머무는 시의 서재</span>
+        </div>
+      </button>
+
+      <!-- 우측 액션 버튼들 -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- 오늘의 시 추천 버튼 -->
+        <button
+          id="randomPoemBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-800/10 hover:bg-amber-800/20 text-amber-950 dark:bg-amber-200/10 dark:hover:bg-amber-200/20 dark:text-amber-200 transition"
+          title="무작위로 한 편의 시 뽑기"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.03.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.03-.441.046-.662M4.5 12l3 3m-3-3l-3 3" />
+          </svg>
+          <span>오늘의 한 편</span>
+        </button>
+
+        <!-- 즐겨찾기 필터 토글 -->
+        <button
+          id="savedFilterBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-200/50 dark:hover:bg-stone-800/60 transition"
+          aria-pressed="false"
+        >
+          <svg id="savedFilterIcon" class="w-4 h-4 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+          </svg>
+          <span class="hidden md:inline">보관함</span>
+          <span id="savedCountBadge" class="px-1.5 py-0.5 text-xs rounded-full bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300">0</span>
+        </button>
+
+        <!-- 나만의 시 쓰기/추가 버튼 -->
+        <button
+          id="openWriteModalBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-stone-900 text-stone-50 hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-200 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span class="hidden sm:inline">시 등록</span>
+        </button>
+
+        <!-- 다크/라이트 테마 스위치 -->
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="p-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-200/50 dark:hover:bg-stone-800/60 transition"
+          aria-label="테마 전환"
+          title="밤하늘/문고지 테마 전환"
+        >
+          <!-- 해 아이콘 (다크모드일 때 표시) -->
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <!-- 달 아이콘 (라이트모드일 때 표시) -->
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-stone-700" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+    <!-- ==================== 뷰 1: 시 목록 / 서재 뷰 ==================== -->
+    <section id="libraryView" class="space-y-7">
+      <!-- 인트로 배너 -->
+      <div class="rounded-3xl bg-white/75 dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800/80 p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div class="space-y-2 max-w-2xl">
+            <p id="greetingSubtitle" class="text-xs sm:text-sm font-medium tracking-wide text-amber-800 dark:text-amber-300/90">
+              오늘, 마음에 가만히 내려앉는 문장 하나
+            </p>
+            <h1 class="font-poem text-2xl sm:text-4xl font-bold text-stone-900 dark:text-stone-100 leading-snug">
+              바쁜 하루 끝에 건네는<br class="sm:hidden" /> 짧은 숨, 시 한 편
+            </h1>
+            <p class="text-sm sm:text-base text-stone-600 dark:text-stone-400 leading-relaxed">
+              계절과 밤, 그리움과 위로가 담긴 시들을 천천히 읽어보세요. 글자 크기와 여백을 조절하고, 음성 낭독으로 귀 기울일 수 있습니다.
+            </p>
+          </div>
+
+          <!-- 검색창 -->
+          <div class="w-full lg:w-80 relative">
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="시 제목, 시인, 구절 검색..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 text-sm text-stone-800 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-700/30 dark:focus:ring-amber-300/30 transition"
+            />
+            <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- 테마/분위기 카테고리 필터 탭 -->
+        <div id="categoryTabs" class="mt-6 pt-5 border-t border-stone-200/70 dark:border-stone-800 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <!-- JS로 카테고리 버튼 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 활성 필터 안내 바 (검색어나 보관함 필터가 켜졌을 때 표시) -->
+      <div id="filterStatusBar" class="hidden flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-amber-900/5 dark:bg-amber-200/5 border border-amber-900/10 dark:border-amber-200/10 text-xs sm:text-sm">
+        <span id="filterStatusText" class="text-stone-700 dark:text-stone-300"></span>
+        <button
+          id="resetFiltersBtn"
+          type="button"
+          class="font-medium text-amber-900 dark:text-amber-300 hover:underline"
+        >
+          필터 초기화
+        </button>
+      </div>
+
+      <!-- 시 카드 그리드 -->
+      <div id="poemGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <!-- JS로 시 카드들이 렌더링됨 -->
+      </div>
+
+      <!-- 검색/필터 결과 없음 상태 -->
+      <div id="emptyState" class="hidden text-center py-16 px-4 rounded-3xl bg-white/60 dark:bg-stone-900/50 border border-dashed border-stone-300 dark:border-stone-700">
+        <p class="font-poem text-xl text-stone-700 dark:text-stone-300 mb-2">찾으시는 시가 아직 서재에 없어요</p>
+        <p class="text-sm text-stone-500 dark:text-stone-400 mb-5">다른 검색어를 입력하거나 카테고리를 전체로 돌려보세요.</p>
+        <button
+          id="emptyResetBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-medium bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 hover:opacity-90 transition"
+        >
+          전체 시 보기
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 뷰 2: 시 감상(독서) 뷰 ==================== -->
+    <section id="readerView" class="hidden animate-fadeSlideUp max-w-3xl mx-auto">
+      <!-- 상단 뒤로가기 & 독서 도구 모음 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <button
+          id="backToLibraryBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium bg-white/80 dark:bg-stone-900/80 border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+          <span>목록으로</span>
+        </button>
+
+        <!-- 감상 옵션 컨트롤 바 -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-white/80 dark:bg-stone-900/80 border border-stone-200 dark:border-stone-800 p-1.5 rounded-2xl">
+          <!-- 글자 크기 작게 -->
+          <button
+            id="fontDecreaseBtn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium hover:bg-stone-200/60 dark:hover:bg-stone-800 transition"
+            title="글자 작게"
+          >
+            가-
+          </button>
+          <span id="fontSizeLabel" class="text-xs text-stone-500 dark:text-stone-400 px-1 select-none">보통</span>
+          <!-- 글자 크기 크게 -->
+          <button
+            id="fontIncreaseBtn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium hover:bg-stone-200/60 dark:hover:bg-stone-800 transition"
+            title="글자 크게"
+          >
+            가+
+          </button>
+
+          <span class="w-px h-4 bg-stone-200 dark:bg-stone-700 mx-0.5"></span>
+
+          <!-- 세로쓰기 토글 -->
+          <button
+            id="verticalToggleBtn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium hover:bg-stone-200/60 dark:hover:bg-stone-800 transition"
+            title="세로쓰기 전환"
+            aria-pressed="false"
+          >
+            세로쓰기
+          </button>
+
+          <!-- 집중 모드 토글 -->
+          <button
+            id="focusModeBtn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium hover:bg-stone-200/60 dark:hover:bg-stone-800 transition"
+            title="헤더와 부가 요소를 숨기고 시에만 집중"
+            aria-pressed="false"
+          >
+            집중 모드
+          </button>
+        </div>
+      </div>
+
+      <!-- 시 본문 지면 카드 -->
+      <article id="poemPaperCard" class="rounded-3xl bg-white/85 dark:bg-stone-900/80 border border-stone-200/90 dark:border-stone-800/90 p-6 sm:p-12 shadow-sm transition-all duration-300">
+        <!-- 메타 정보 (카테고리 태그, 낭독/보관/복사 버튼) -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-6 mb-8 border-b border-stone-200/70 dark:border-stone-800">
+          <div class="flex items-center gap-2">
+            <span id="detailCategoryBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-amber-900/10 text-amber-950 dark:bg-amber-200/10 dark:text-amber-200"></span>
+            <span id="detailCustomBadge" class="hidden px-2.5 py-1 rounded-full text-xs bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400">직접 쓴 시</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <!-- 음성 낭독(TTS) 버튼 -->
+            <button
+              id="speakPoemBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition"
+              title="시 낭독 듣기/멈추기"
+            >
+              <svg id="speakIcon" class="w-4 h-4 text-amber-800 dark:text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+              </svg>
+              <span id="speakBtnText">낭독 듣기</span>
+            </button>
+
+            <!-- 구절 복사 버튼 -->
+            <button
+              id="copyPoemBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition"
+              title="시 전문 복사"
+            >
+              <svg class="w-4 h-4 text-stone-600 dark:text-stone-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+              </svg>
+              <span>복사</span>
+            </button>
+
+            <!-- 즐겨찾기 보관 버튼 -->
+            <button
+              id="detailFavoriteBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition"
+              aria-pressed="false"
+            >
+              <svg id="detailHeartIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+              </svg>
+              <span id="detailFavoriteText">보관</span>
+            </button>
+
+            <!-- 사용자 작성 시 삭제 버튼 (커스텀 시일 때만 보임) -->
+            <button
+              id="deleteCustomPoemBtn"
+              type="button"
+              class="hidden px-2.5 py-1.5 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+              title="직접 등록한 시 삭제"
+            >
+              삭제
+            </button>
+          </div>
+        </div>
+
+        <!-- 시 제목 & 시인 -->
+        <div class="text-center mb-10">
+          <h2 id="detailTitle" class="font-poem text-2xl sm:text-4xl font-bold text-stone-900 dark:text-stone-100 mb-3"></h2>
+          <p id="detailAuthor" class="font-maru text-sm sm:text-base text-stone-500 dark:text-stone-400"></p>
+        </div>
+
+        <!-- 시 본문 영역 -->
+        <div id="detailBodyWrapper" class="overflow-x-auto py-2">
+          <div id="detailBody" class="font-poem text-stone-800 dark:text-stone-200 text-center space-y-6 leading-loose transition-all duration-300">
+            <!-- 연(stanza) 단위로 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 감상 노트 / 해설 -->
+        <div id="detailNoteBox" class="mt-12 pt-7 border-t border-stone-200/70 dark:border-stone-800 bg-stone-100/60 dark:bg-stone-800/40 rounded-2xl p-5 sm:p-6">
+          <p class="text-xs font-semibold uppercase tracking-wider text-amber-900/80 dark:text-amber-300/80 mb-2">
+            여운의 메모
+          </p>
+          <p id="detailNote" class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed"></p>
+        </div>
+      </article>
+
+      <!-- 이전 시 / 다음 시 네비게이션 -->
+      <div id="poemPrevNextNav" class="mt-6 grid grid-cols-2 gap-4">
+        <button
+          id="prevPoemBtn"
+          type="button"
+          class="text-left p-4 rounded-2xl bg-white/75 dark:bg-stone-900/75 border border-stone-200/80 dark:border-stone-800/80 hover:border-amber-700/40 dark:hover:border-amber-300/30 transition group"
+        >
+          <span class="block text-xs text-stone-400 mb-1">← 이전 시</span>
+          <span id="prevPoemTitle" class="font-poem font-bold text-sm sm:text-base text-stone-800 dark:text-stone-200 group-hover:text-amber-900 dark:group-hover:text-amber-300 line-clamp-1"></span>
+        </button>
+
+        <button
+          id="nextPoemBtn"
+          type="button"
+          class="text-right p-4 rounded-2xl bg-white/75 dark:bg-stone-900/75 border border-stone-200/80 dark:border-stone-800/80 hover:border-amber-700/40 dark:hover:border-amber-300/30 transition group"
+        >
+          <span class="block text-xs text-stone-400 mb-1">다음 시 →</span>
+          <span id="nextPoemTitle" class="font-poem font-bold text-sm sm:text-base text-stone-800 dark:text-stone-200 group-hover:text-amber-900 dark:group-hover:text-amber-300 line-clamp-1"></span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 푸터 -->
+  <footer id="mainFooter" class="border-t border-stone-200/70 dark:border-stone-800/70 py-6 px-4 text-center text-xs text-stone-500 dark:text-stone-400">
+    <p>서정(抒情) — 한 줄의 시가 하루를 바꿀 때가 있습니다.</p>
+  </footer>
+
+  <!-- ==================== 모달: 나만의 시 등록 ==================== -->
+  <div
+    id="writeModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="writeModalTitle"
+  >
+    <div class="w-full max-w-lg rounded-3xl bg-[#faf7f2] dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-6 sm:p-7 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h2 id="writeModalTitle" class="font-poem text-xl font-bold text-stone-900 dark:text-stone-100">
+          나만의 시 등록하기
+        </h2>
+        <button
+          id="closeWriteModalBtn"
+          type="button"
+          class="p-2 rounded-xl text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800 transition"
+          aria-label="닫기"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="writePoemForm" class="space-y-4">
+        <div>
+          <label for="newPoemTitle" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
+            시 제목 *
+          </label>
+          <input
+            id="newPoemTitle"
+            type="text"
+            required
+            placeholder="예: 겨울 창가의 햇살"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700/30"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="newPoemAuthor" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
+              시인 / 지은이
+            </label>
+            <input
+              id="newPoemAuthor"
+              type="text"
+              placeholder="이름 미상 (또는 본인 이름)"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700/30"
+            />
+          </div>
+
+          <div>
+            <label for="newPoemCategory" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
+              분위기
+            </label>
+            <select
+              id="newPoemCategory"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700/30"
+            >
+              <option value="위로·사색">위로·사색</option>
+              <option value="계절·자연">계절·자연</option>
+              <option value="밤·새벽">밤·새벽</option>
+              <option value="사랑·그리움">사랑·그리움</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="newPoemBody" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
+            시 본문 * <span class="text-stone-400 font-normal">(빈 줄을 한 번 넣으면 연이 나뉩니다)</span>
+          </label>
+          <textarea
+            id="newPoemBody"
+            rows="7"
+            required
+            placeholder="찬 바람이 유리창을 스쳐도&#10;책상 위 커피는 아직 따뜻하다&#10;&#10;오늘 하루도 참 애썼다고&#10;조용히 스스로에게 말을 건넨다"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-poem leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-700/30"
+          ></textarea>
+        </div>
+
+        <div>
+          <label for="newPoemNote" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
+            여운의 메모 (선택)
+          </label>
+          <input
+            id="newPoemNote"
+            type="text"
+            placeholder="이 시를 적게 된 순간이나 남기고 싶은 말"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700/30"
+          />
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button
+            id="cancelWriteBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-800 transition"
+          >
+            취소
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl text-sm font-medium bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900 hover:opacity-90 transition"
+          >
+            서재에 담기
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 (alert 대체용 UI) -->
+  <div
+    id="toastMessage"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none toast-exit transition-all duration-300 px-4 py-2.5 rounded-2xl bg-stone-900/95 dark:bg-stone-100/95 text-stone-50 dark:text-stone-900 text-xs sm:text-sm font-medium shadow-lg"
+    role="status"
+    aria-live="polite"
+  ></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 서정(抒情) - 시 감상 웹 애플리케이션 스크립트
+     * 상태 관리, 필터링/검색, 독서 모드(글자크기, 세로쓰기, 집중모드),
+     * 음성 낭독(Web Speech API), 로컬스토리지 저장 등을 담당합니다.
+     * =========================================================================
+     */
+
+    // 기본 수록 시 데이터 (저작권 걱정 없는 창작/퍼블릭 도메인 감성 시 모음)
+    const DEFAULT_POEMS = [
+      {
+        id: 'poem-1',
+        title: '겨울밤의 등불',
+        author: '한서윤',
+        category: '밤·새벽',
+        excerpt: '어둠이 깊을수록 불빛은 제 빛깔을 선명히 드러낸다.',
+        stanzas: [
+          '골목 끝 가로등 하나가\n찬 공기를 데우듯 깜빡인다\n누군가 집으로 돌아가는 발소리\n눈길 위에서 낮게 가라앉는다',
+          '어둠이 깊을수록\n불빛은 제 빛깔을 선명히 드러낸다\n오늘 하루 다하지 못한 말들도\n창문 너머 고요 속에 깃든다',
+        ],
+        note: '유독 마음이 복잡하거나 지친 밤, 작지만 오래 버티는 빛을 떠올리며 읽어보세요.',
+        isCustom: false,
+      },
+      {
+        id: 'poem-2',
+        title: '첫눈이 내리기 전',
+        author: '박지훈',
+        category: '계절·자연',
+        excerpt: '하늘이 잠시 숨을 고르면, 바람마저 발끝을 세운다.',
+        stanzas: [
+          '구름이 낮게 내려앉아\n산과 들의 경계를 지운다\n마른 나뭇가지 끝마다\n흰 문장을 기다리는 쉼표들',
+          '하늘이 잠시 숨을 고르면\n바람마저 발끝을 세운다\n곧 쏟아질 계절의 첫 소식을\n가장 먼저 알아차리는 건 늘 고요다',
+        ],
+        note: '계절이 바뀌기 직전의 맑고 서늘한 공기를 닮은 짧은 시입니다.',
+        isCustom: false,
+      },
+      {
+        id: 'poem-3',
+        title: '늦은 오후의 커피 한 잔',
+        author: '이도현',
+        category: '위로·사색',
+        excerpt: '뜨거운 김이 흩어지는 동안, 조급했던 마음도 조금 식는다.',
+        stanzas: [
+          '시곗바늘이 느리게 기우는 시간\n책상 위에 찻잔을 내려놓는다\n피어오르는 하얀 김 사이로\n지나간 오전의 소란이 흐려진다',
+          '완벽하지 않아도 괜찮다고\n따뜻한 잔이 손바닥에 전한다\n우리가 살아낸 시간은\n언제나 천천히 익어가는 중이므로',
+        ],
+        note: '잠시 멈춰 서서 숨을 고르고 싶을 때 가볍게 꺼내 읽기 좋은 시입니다.',
+        isCustom: false,
+      },
+      {
+        id: 'poem-4',
+        title: '편지 쓰지 못한 마음',
+        author: '정수아',
+        category: '사랑·그리움',
+        excerpt: '전하지 못한 안부가 오히려 가장 오래 마음에 남는다.',
+        stanzas: [
+          '지우고 다시 쓰기를 수차례\n빈 종이 위엔 연필 자국만 남는다\n안부라는 짧은 두 글자 안에\n얼마나 많은 계절이 담겨 있는지',
+          '부치지 못한 편지는\n서랍 속에서 조용히 익어가고\n보고 싶다는 말은\n바람이 되어 창문을 두드린다',
+        ],
+        note: '오래 떠올랐지만 쉽게 꺼내지 못한 마음을 차분하게 비추는 시입니다.',
+        isCustom: false,
+      },
+      {
+        id: 'poem-5',
+        title: '새벽 이슬의 약속',
+        author: '최은별',
+        category: '계절·자연',
+        excerpt: '햇살이 닿기 전까지, 풀잎 끝의 투명한 아침.',
+        stanzas: [
+          '아직 세상이 깨어나기 전\n풀잎 끝에 맺힌 작은 구슬 하나\n밤새 별빛을 머금었다가\n아침 빛을 만나 반짝인다',
+          '작고 여린 것들이\n가장 먼저 빛을 맞이한다\n오늘도 어김없이 밝아오는\n조용한 시작 앞에서',
+        ],
+        note: '하루를 시작하기 전이나 새로운 마음을 다잡고 싶을 때 어울립니다.',
+        isCustom: false,
+      },
+      {
+        id: 'poem-6',
+        title: '비 온 뒤의 산책길',
+        author: '강민재',
+        category: '위로·사색',
+        excerpt: '젖은 흙냄새와 맑아진 하늘 사이로 걸음이 가벼워진다.',
+        stanzas: [
+          '빗방울이 지나간 자리마다\n돌부리 하나까지 윤이 난다\n무겁게 내려앉았던 하늘이\n한 뼘쯤 더 높아진 오후',
+          '걸음을 재촉하지 않아도 된다\n물웅덩이에 비친 구름을 건너\n내 안의 작은 그늘도\n조금씩 마르고 있으니까',
+        ],
+        note: '마음속 먹구름이 걷히길 바라는 날에 함께 걸어보는 시입니다.',
+        isCustom: false,
+      },
+    ];
+
+    const CATEGORIES = ['전체', '위로·사색', '계절·자연', '밤·새벽', '사랑·그리움'];
+
+    // 글자 크기 단계 설정
+    const FONT_SIZES = [
+      { label: '작게', cls: 'text-base sm:text-lg' },
+      { label: '보통', cls: 'text-lg sm:text-xl' },
+      { label: '크게', cls: 'text-xl sm:text-2xl' },
+      { label: '아주 크게', cls: 'text-2xl sm:text-3xl' },
+    ];
+
+    // 로컬스토리지 키 상수
+    const STORAGE_KEYS = {
+      THEME: 'seojeong_theme_v1',
+      FAVORITES: 'seojeong_favorites_v1',
+      CUSTOM_POEMS: 'seojeong_custom_poems_v1',
+      FONT_IDX: 'seojeong_font_idx_v1',
+    };
+
+    // 애플리케이션 상태 객체
+    const state = {
+      poems: [],
+      favorites: [],
+      selectedCategory: '전체',
+      searchQuery: '',
+      onlyFavorites: false,
+      currentPoemId: null,
+      fontSizeIndex: 1,
+      isVertical: false,
+      isFocusMode: false,
+      isSpeaking: false,
+    };
+
+    // DOM 요소 참조 캐시
+    const els = {
+      homeBtn: document.getElementById('homeBtn'),
+      randomPoemBtn: document.getElementById('randomPoemBtn'),
+      savedFilterBtn: document.getElementById('savedFilterBtn'),
+      savedFilterIcon: document.getElementById('savedFilterIcon'),
+      savedCountBadge: document.getElementById('savedCountBadge'),
+      openWriteModalBtn: document.getElementById('openWriteModalBtn'),
+      themeToggleBtn: document.getElementById('themeToggleBtn'),
+
+      topHeader: document.getElementById('topHeader'),
+      mainFooter: document.getElementById('mainFooter'),
+      libraryView: document.getElementById('libraryView'),
+      readerView: document.getElementById('readerView'),
+
+      greetingSubtitle: document.getElementById('greetingSubtitle'),
+      searchInput: document.getElementById('searchInput'),
+      categoryTabs: document.getElementById('categoryTabs'),
+      filterStatusBar: document.getElementById('filterStatusBar'),
+      filterStatusText: document.getElementById('filterStatusText'),
+      resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+      poemGrid: document.getElementById('poemGrid'),
+      emptyState: document.getElementById('emptyState'),
+      emptyResetBtn: document.getElementById('emptyResetBtn'),
+
+      // 감상 뷰 요소
+      backToLibraryBtn: document.getElementById('backToLibraryBtn'),
+      fontDecreaseBtn: document.getElementById('fontDecreaseBtn'),
+      fontIncreaseBtn: document.getElementById('fontIncreaseBtn'),
+      fontSizeLabel: document.getElementById('fontSizeLabel'),
+      verticalToggleBtn: document.getElementById('verticalToggleBtn'),
+      focusModeBtn: document.getElementById('focusModeBtn'),
+      poemPaperCard: document.getElementById('poemPaperCard'),
+      detailCategoryBadge: document.getElementById('detailCategoryBadge'),
+      detailCustomBadge: document.getElementById('detailCustomBadge'),
+      speakPoemBtn: document.getElementById('speakPoemBtn'),
+      speakBtnText: document.getElementById('speakBtnText'),
+      copyPoemBtn: document.getElementById('copyPoemBtn'),
+      detailFavoriteBtn: document.getElementById('detailFavoriteBtn'),
+      detailHeartIcon: document.getElementById('detailHeartIcon'),
+      detailFavoriteText: document.getElementById('detailFavoriteText'),
+      deleteCustomPoemBtn: document.getElementById('deleteCustomPoemBtn'),
+      detailTitle: document.getElementById('detailTitle'),
+      detailAuthor: document.getElementById('detailAuthor'),
+      detailBodyWrapper: document.getElementById('detailBodyWrapper'),
+      detailBody: document.getElementById('detailBody'),
+      detailNoteBox: document.getElementById('detailNoteBox'),
+      detailNote: document.getElementById('detailNote'),
+      poemPrevNextNav: document.getElementById('poemPrevNextNav'),
+      prevPoemBtn: document.getElementById('prevPoemBtn'),
+      nextPoemBtn: document.getElementById('nextPoemBtn'),
+      prevPoemTitle: document.getElementById('prevPoemTitle'),
+      nextPoemTitle: document.getElementById('nextPoemTitle'),
+
+      // 모달 요소
+      writeModal: document.getElementById('writeModal'),
+      closeWriteModalBtn: document.getElementById('closeWriteModalBtn'),
+      cancelWriteBtn: document.getElementById('cancelWriteBtn'),
+      writePoemForm: document.getElementById('writePoemForm'),
+      newPoemTitle: document.getElementById('newPoemTitle'),
+      newPoemAuthor: document.getElementById('newPoemAuthor'),
+      newPoemCategory: document.getElementById('newPoemCategory'),
+      newPoemBody: document.getElementById('newPoemBody'),
+      newPoemNote: document.getElementById('newPoemNote'),
+
+      // 토스트
+      toastMessage: document.getElementById('toastMessage'),
+    };
+
+    let toastTimeout = null;
+
+    /**
+     * 토스트 메시지 표시 (alert 대체)
+     */
+    function showToast(message) {
+      if (!els.toastMessage) return;
+      els.toastMessage.textContent = message;
+      els.toastMessage.classList.remove('toast-exit');
+      els.toastMessage.classList.add('toast-enter');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        els.toastMessage.classList.remove('toast-enter');
+        els.toastMessage.classList.add('toast-exit');
+      }, 2400);
+    }
+
+    /**
+     * 안전한 로컬스토리지 읽기/쓰기 헬퍼
+     */
+    function loadStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    function saveStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (err) {
+        // 스토리지 용량 초과 등 예외 처리
+      }
+    }
+
+    /**
+     * 시간대에 따른 감성 인사말 설정
+     */
+    function updateTimeGreeting() {
+      const hour = new Date().getHours();
+      let text = '오늘, 마음에 가만히 내려앉는 문장 하나';
+      if (hour >= 5 && hour < 12) {
+        text = '맑은 아침 공기 속에서 마주하는 첫 문장';
+      } else if (hour >= 12 && hour < 18) {
+        text = '나른한 오후, 잠시 숨을 고르는 시 한 편';
+      } else if (hour >= 18 && hour < 23) {
+        text = '노을과 저녁 사이, 마음을 다독이는 구절';
+      } else {
+        text = '고요한 밤하늘 아래, 조용히 꺼내 읽는 시';
+      }
+      els.greetingSubtitle.textContent = text;
+    }
+
+    /**
+     * 테마 초기화 및 토글
+     */
+    function initTheme() {
+      const savedTheme = loadStorage(STORAGE_KEYS.THEME, null);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const shouldUseDark = savedTheme !== null ? savedTheme === 'dark' : prefersDark;
+      document.documentElement.classList.toggle('dark', shouldUseDark);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      saveStorage(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+      showToast(isDark ? '고요한 밤하늘 모드로 전환했어요' : '따뜻한 문고지 모드로 전환했어요');
+    }
+
+    /**
+     * 시 목록 데이터 병합 (기본 시 + 사용자 작성 시)
+     */
+    function loadPoems() {
+      const customPoems = loadStorage(STORAGE_KEYS.CUSTOM_POEMS, []);
+      state.poems = [...customPoems, ...DEFAULT_POEMS];
+      state.favorites = loadStorage(STORAGE_KEYS.FAVORITES, ['poem-1']);
+      const savedFontIdx = loadStorage(STORAGE_KEYS.FONT_IDX, 1);
+      state.fontSizeIndex = Math.min(Math.max(Number(savedFontIdx) || 1, 0), FONT_SIZES.length - 1);
+      updateSavedBadge();
+    }
+
+    /**
+     * 보관함 개수 배지 업데이트
+     */
+    function updateSavedBadge() {
+      // 실제 존재하는 시 ID만 카운트
+      const validIds = new Set(state.poems.map((p) => p.id));
+      state.favorites = state.favorites.filter((id) => validIds.has(id));
+      saveStorage(STORAGE_KEYS.FAVORITES, state.favorites);
+
+      els.savedCountBadge.textContent = String(state.favorites.length);
+
+      if (state.onlyFavorites) {
+        els.savedFilterBtn.setAttribute('aria-pressed', 'true');
+        els.savedFilterBtn.classList.add('bg-rose-500/10', 'border-rose-500/40', 'text-rose-700', 'dark:text-rose-300');
+        els.savedFilterIcon.setAttribute('fill', 'currentColor');
+      } else {
+        els.savedFilterBtn.setAttribute('aria-pressed', 'false');
+        els.savedFilterBtn.classList.remove('bg-rose-500/10', 'border-rose-500/40', 'text-rose-700', 'dark:text-rose-300');
+        els.savedFilterIcon.setAttribute('fill', 'none');
+      }
+    }
+
+    /**
+     * 카테고리 탭 렌더링
+     */
+    function renderCategoryTabs() {
+      els.categoryTabs.innerHTML = '';
+      CATEGORIES.forEach((cat) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = state.selectedCategory === cat;
+        btn.className = isActive
+          ? 'px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-stone-900 text-stone-50 dark:bg-stone-100 dark:text-stone-900 shrink-0 transition'
+          : 'px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-stone-100/90 hover:bg-stone-200/80 dark:bg-stone-800/80 dark:hover:bg-stone-800 text-stone-600 dark:text-stone-300 shrink-0 transition';
+        btn.textContent = cat;
+        btn.addEventListener('click', () => {
+          state.selectedCategory = cat;
+          renderCategoryTabs();
+          renderPoemGrid();
+        });
+        els.categoryTabs.appendChild(btn);
+      });
+    }
+
+    /**
+     * 현재 필터/검색 조건에 맞는 시 목록 반환
+     */
+    function getFilteredPoems() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.poems.filter((poem) => {
+        if (state.onlyFavorites && !state.favorites.includes(poem.id)) {
+          return false;
+        }
+        if (state.selectedCategory !== '전체' && poem.category !== state.selectedCategory) {
+          return false;
+        }
+        if (q) {
+          const fullText = [
+            poem.title,
+            poem.author,
+            poem.category,
+            poem.excerpt || '',
+            ...(poem.stanzas || []),
+          ]
+            .join(' ')
+            .toLowerCase();
+          if (!fullText.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    /**
+     * 필터 상태 안내 바 업데이트
+     */
+    function updateFilterStatusBar(filteredCount) {
+      const hasFilter =
+        state.selectedCategory !== '전체' ||
+        state.searchQuery.trim() !== '' ||
+        state.onlyFavorites;
+
+      if (!hasFilter) {
+        els.filterStatusBar.classList.add('hidden');
+        els.filterStatusBar.classList.remove('flex');
+        return;
+      }
+
+      const parts = [];
+      if (state.onlyFavorites) parts.push('보관한 시');
+      if (state.selectedCategory !== '전체') parts.push(`#${state.selectedCategory}`);
+      if (state.searchQuery.trim()) parts.push(`"${state.searchQuery.trim()}" 검색`);
+
+      els.filterStatusText.textContent = `${parts.join(' · ')} — 총 ${filteredCount}편의 시`;
+      els.filterStatusBar.classList.remove('hidden');
+      els.filterStatusBar.classList.add('flex');
+    }
+
+    /**
+     * 시 카드 그리드 렌더링
+     */
+    function renderPoemGrid() {
+      const filtered = getFilteredPoems();
+      updateFilterStatusBar(filtered.length);
+      els.poemGrid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        els.emptyState.classList.remove('hidden');
+        return;
+      }
+      els.emptyState.classList.add('hidden');
+
+      filtered.forEach((poem, idx) => {
+        const isFav = state.favorites.includes(poem.id);
+        const card = document.createElement('article');
+        card.className =
+          'group rounded-3xl bg-white/80 dark:bg-stone-900/75 border border-stone-200/85 dark:border-stone-800/85 p-6 flex flex-col justify-between shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-amber-800/35 dark:hover:border-amber-200/30 transition-all duration-300 cursor-pointer';
+        card.style.animationDelay = `${Math.min(idx * 40, 240)}ms`;
+
+        // 미리보기 문단(첫 연의 앞부분 최대 3줄)
+        const previewLines = (poem.stanzas[0] || '')
+          .split('\n')
+          .slice(0, 3)
+          .join('\n');
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-900/10 text-amber-950 dark:bg-amber-200/10 dark:text-amber-200">
+                  ${escapeHtml(poem.category)}
+                </span>
+                ${
+                  poem.isCustom
+                    ? `<span class="px-2 py-0.5 rounded-full text-[11px] bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400">나의 시</span>`
+                    : ''
+                }
+              </div>
+
+              <button
+                type="button"
+                data-fav-id="${poem.id}"
+                class="fav-card-btn p-2 -mr-2 -mt-1 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 transition ${
+                  isFav ? 'text-rose-600 dark:text-rose-400' : 'text-stone-400 hover:text-rose-500'
+                }"
+                aria-label="${escapeHtml(poem.title)} 보관 토글"
+                aria-pressed="${isFav}"
+              >
+                <svg class="w-4 h-4 pointer-events-none" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                </svg>
+              </button>
+            </div>
+
+            <h3 class="font-poem text-xl font-bold text-stone-900 dark:text-stone-100 group-hover:text-amber-900 dark:group-hover:text-amber-200 transition mb-1.5">
+              ${escapeHtml(poem.title)}
+            </h3>
+            <p class="font-maru text-xs text-stone-500 dark:text-stone-400 mb-4">
+              ${escapeHtml(poem.author || '이름 미상')}
+            </p>
+
+            <p class="font-poem text-sm text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-line line-clamp-3">
+              ${escapeHtml(previewLines)}
+            </p>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-stone-200/60 dark:border-stone-800/80 flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
+            <span>${poem.stanzas.length}연의 시</span>
+            <span class="inline-flex items-center gap-1 font-medium text-amber-900 dark:text-amber-300 group-hover:translate-x-0.5 transition-transform">
+              감상하기
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </span>
+          </div>
+        `;
+
+        // 카드 클릭 시 시 감상 뷰로 이동 (즐겨찾기 버튼 클릭은 제외)
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.fav-card-btn')) return;
+          openPoemReader(poem.id);
+        });
+
+        // 카드 내 즐겨찾기 버튼 이벤트
+        const favBtn = card.querySelector('.fav-card-btn');
+        favBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleFavorite(poem.id);
+        });
+
+        els.poemGrid.appendChild(card);
+      });
+    }
+
+    /**
+     * XSS 방지를 위한 간단한 HTML 이스케이프
+     */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * 즐겨찾기 토글
+     */
+    function toggleFavorite(poemId) {
+      const idx = state.favorites.indexOf(poemId);
+      if (idx > -1) {
+        state.favorites.splice(idx, 1);
+        showToast('보관함에서 제거했어요');
+      } else {
+        state.favorites.push(poemId);
+        showToast('마음에 드는 시를 보관함에 담았어요');
+      }
+      saveStorage(STORAGE_KEYS.FAVORITES, state.favorites);
+      updateSavedBadge();
+      renderPoemGrid();
+      if (state.currentPoemId === poemId) {
+        syncDetailFavoriteButton(poemId);
+      }
+    }
+
+    /**
+     * 감상 뷰 즐겨찾기 버튼 상태 동기화
+     */
+    function syncDetailFavoriteButton(poemId) {
+      const isFav = state.favorites.includes(poemId);
+      els.detailFavoriteBtn.setAttribute('aria-pressed', String(isFav));
+      els.detailFavoriteText.textContent = isFav ? '보관됨' : '보관';
+      if (isFav) {
+        els.detailHeartIcon.setAttribute('fill', 'currentColor');
+        els.detailHeartIcon.classList.add('text-rose-600', 'dark:text-rose-400');
+      } else {
+        els.detailHeartIcon.setAttribute('fill', 'none');
+        els.detailHeartIcon.classList.remove('text-rose-600', 'dark:text-rose-400');
+      }
+    }
+
+    /**
+     * 시 감상(독서) 뷰 열기
+     */
+    function openPoemReader(poemId) {
+      const poem = state.poems.find((p) => p.id === poemId);
+      if (!poem) return;
+
+      stopSpeaking();
+      state.currentPoemId = poem.id;
+
+      els.detailCategoryBadge.textContent = poem.category;
+      els.detailCustomBadge.classList.toggle('hidden', !poem.isCustom);
+      els.deleteCustomPoemBtn.classList.toggle('hidden', !poem.isCustom);
+
+      els.detailTitle.textContent = poem.title;
+      els.detailAuthor.textContent = poem.author ? `${poem.author} 지음` : '이름 미상';
+
+      // 연(stanza) 단위로 본문 렌더링
+      els.detailBody.innerHTML = '';
+      poem.stanzas.forEach((stanzaText) => {
+        const p = document.createElement('p');
+        p.className = 'whitespace-pre-line break-keep';
+        p.textContent = stanzaText;
+        els.detailBody.appendChild(p);
+      });
+
+      // 여운의 메모 표시 여부
+      if (poem.note && poem.note.trim()) {
+        els.detailNoteBox.classList.remove('hidden');
+        els.detailNote.textContent = poem.note;
+      } else {
+        els.detailNoteBox.classList.add('hidden');
+      }
+
+      syncDetailFavoriteButton(poem.id);
+      applyReaderTypography();
+      updatePrevNextNavigation(poem.id);
+
+      els.libraryView.classList.add('hidden');
+      els.readerView.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * 목록 뷰로 복귀
+     */
+    function closePoemReader() {
+      stopSpeaking();
+      setFocusMode(false);
+      state.currentPoemId = null;
+      els.readerView.classList.add('hidden');
+      els.libraryView.classList.remove('hidden');
+      renderPoemGrid();
+    }
+
+    /**
+     * 이전 시 / 다음 시 네비게이션 업데이트
+     */
+    function updatePrevNextNavigation(currentId) {
+      const idx = state.poems.findIndex((p) => p.id === currentId);
+      if (idx === -1 || state.poems.length <= 1) {
+        els.poemPrevNextNav.classList.add('hidden');
+        return;
+      }
+      els.poemPrevNextNav.classList.remove('hidden');
+
+      const prevPoem = state.poems[(idx - 1 + state.poems.length) % state.poems.length];
+      const nextPoem = state.poems[(idx + 1) % state.poems.length];
+
+      els.prevPoemTitle.textContent = prevPoem.title;
+      els.nextPoemTitle.textContent = nextPoem.title;
+
+      els.prevPoemBtn.onclick = () => openPoemReader(prevPoem.id);
+      els.nextPoemBtn.onclick = () => openPoemReader(nextPoem.id);
+    }
+
+    /**
+     * 독서 모드 폰트 크기 및 세로쓰기 반영
+     */
+    function applyReaderTypography() {
+      const sizeCfg = FONT_SIZES[state.fontSizeIndex] || FONT_SIZES[1];
+      els.fontSizeLabel.textContent = sizeCfg.label;
+
+      // 기존 폰트 크기 클래스 제거 후 적용
+      FONT_SIZES.forEach((cfg) => {
+        cfg.cls.split(' ').forEach((c) => els.detailBody.classList.remove(c));
+      });
+      sizeCfg.cls.split(' ').forEach((c) => els.detailBody.classList.add(c));
+
+      // 세로쓰기 토글 반영
+      els.detailBody.classList.toggle('vertical-poem', state.isVertical);
+      els.detailBody.classList.toggle('space-y-6', !state.isVertical);
+      els.detailBody.classList.toggle('space-x-6', state.isVertical);
+      els.detailBody.classList.toggle('space-y-0', state.isVertical);
+      els.verticalToggleBtn.setAttribute('aria-pressed', String(state.isVertical));
+      els.verticalToggleBtn.classList.toggle('bg-amber-800/15', state.isVertical);
+      els.verticalToggleBtn.classList.toggle('text-amber-950', state.isVertical);
+      els.verticalToggleBtn.classList.toggle('dark:text-amber-200', state.isVertical);
+    }
+
+    /**
+     * 집중 모드(상단바/하단푸터/주변요소 숨김) 전환
+     */
+    function setFocusMode(enable) {
+      state.isFocusMode = enable;
+      els.focusModeBtn.setAttribute('aria-pressed', String(enable));
+      els.focusModeBtn.classList.toggle('bg-amber-800/15', enable);
+      els.focusModeBtn.classList.toggle('text-amber-950', enable);
+      els.focusModeBtn.classList.toggle('dark:text-amber-200', enable);
+
+      els.topHeader.classList.toggle('hidden', enable);
+      els.mainFooter.classList.toggle('hidden', enable);
+      els.detailNoteBox.classList.toggle('hidden', enable);
+      els.poemPrevNextNav.classList.toggle('hidden', enable);
+
+      if (enable) {
+        showToast('집중 모드를 켰어요. 다시 누르면 원래대로 돌아옵니다.');
+      }
+    }
+
+    /**
+     * 음성 낭독(Web Speech API) 제어
+     */
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {
+          // 무시
+        }
+      }
+      state.isSpeaking = false;
+      els.speakBtnText.textContent = '낭독 듣기';
+    }
+
+    function toggleSpeakCurrentPoem() {
+      const poem = state.poems.find((p) => p.id === state.currentPoemId);
+      if (!poem) return;
+
+      if (state.isSpeaking) {
+        stopSpeaking();
+        showToast('낭독을 멈췄어요');
+        return;
+      }
+
+      if (!('speechSynthesis' in window)) {
+        showToast('이 브라우저에서는 음성 낭독을 지원하지 않아요');
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+        const textToRead = `${poem.title}. ${poem.author ? poem.author + ' 지음.' : ''} ${poem.stanzas.join('. ')}`;
+        const utterance = new SpeechSynthesisUtterance(textToRead);
+        utterance.lang = 'ko-KR';
+        utterance.rate = 0.88; // 시 낭독에 어울리는 차분한 속도
+        utterance.pitch = 0.98;
+
+        utterance.onend = () => {
+          state.isSpeaking = false;
+          els.speakBtnText.textContent = '낭독 듣기';
+        };
+        utterance.onerror = () => {
+          state.isSpeaking = false;
+          els.speakBtnText.textContent = '낭독 듣기';
+          showToast('음성 낭독을 재생할 수 없어요');
+        };
+
+        state.isSpeaking = true;
+        els.speakBtnText.textContent = '낭독 멈춤';
+        window.speechSynthesis.speak(utterance);
+        showToast('차분한 목소리로 시를 읽어드려요');
+      } catch (err) {
+        state.isSpeaking = false;
+        els.speakBtnText.textContent = '낭독 듣기';
+        showToast('음성 낭독 중 문제가 발생했어요');
+      }
+    }
+
+    /**
+     * 시 전문 클립보드 복사 (iframe 호환 execCommand 사용)
+     */
+    function copyCurrentPoem() {
+      const poem = state.poems.find((p) => p.id === state.currentPoemId);
+      if (!poem) return;
+
+      const formatted = `[${poem.title}] - ${poem.author || '이름 미상'}\n\n${poem.stanzas.join('\n\n')}`;
+      const textarea = document.createElement('textarea');
+      textarea.value = formatted;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      try {
+        document.execCommand('copy');
+        showToast('시가 클립보드에 복사되었어요');
+      } catch (err) {
+        showToast('복사에 실패했어요. 텍스트를 직접 선택해 복사해 보세요.');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    /**
+     * 나만의 시 등록 모달 열기/닫기
+     */
+    function openWriteModal() {
+      els.writeModal.classList.remove('hidden');
+      els.writeModal.classList.add('flex');
+      els.newPoemTitle.focus();
+    }
+
+    function closeWriteModal() {
+      els.writeModal.classList.add('hidden');
+      els.writeModal.classList.remove('flex');
+      els.writePoemForm.reset();
+    }
+
+    /**
+     * 새 시 폼 제출 처리
+     */
+    function handleCreatePoem(e) {
+      e.preventDefault();
+      const title = els.newPoemTitle.value.trim();
+      const author = els.newPoemAuthor.value.trim() || '나';
+      const category = els.newPoemCategory.value;
+      const rawBody = els.newPoemBody.value.trim();
+      const note = els.newPoemNote.value.trim();
+
+      if (!title || !rawBody) {
+        showToast('제목과 시 본문을 모두 입력해 주세요');
+        return;
+      }
+
+      // 빈 줄(\n\s*\n) 기준으로 연 분리
+      const stanzas = rawBody
+        .split(/\n\s*\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const newPoem = {
+        id: 'custom-' + Date.now(),
+        title,
+        author,
+        category,
+        excerpt: (stanzas[0] || '').split('\n')[0] || '',
+        stanzas: stanzas.length > 0 ? stanzas : [rawBody],
+        note: note || '직접 적어 내려간 나만의 시입니다.',
+        isCustom: true,
+      };
+
+      const customPoems = loadStorage(STORAGE_KEYS.CUSTOM_POEMS, []);
+      customPoems.unshift(newPoem);
+      saveStorage(STORAGE_KEYS.CUSTOM_POEMS, customPoems);
+
+      loadPoems();
+      closeWriteModal();
+      showToast('서재에 새로운 시가 등록되었어요');
+      openPoemReader(newPoem.id);
+    }
+
+    /**
+     * 커스텀 시 삭제
+     */
+    function deleteCurrentCustomPoem() {
+      if (!state.currentPoemId) return;
+      const poem = state.poems.find((p) => p.id === state.currentPoemId);
+      if (!poem || !poem.isCustom) return;
+
+      const customPoems = loadStorage(STORAGE_KEYS.CUSTOM_POEMS, []).filter((p) => p.id !== poem.id);
+      saveStorage(STORAGE_KEYS.CUSTOM_POEMS, customPoems);
+
+      state.favorites = state.favorites.filter((id) => id !== poem.id);
+      saveStorage(STORAGE_KEYS.FAVORITES, state.favorites);
+
+      loadPoems();
+      closePoemReader();
+      showToast('등록하신 시를 삭제했어요');
+    }
+
+    /**
+     * 오늘의 한 편(랜덤 시 감상)
+     */
+    function openRandomPoem() {
+      if (state.poems.length === 0) return;
+      const candidates = state.poems.filter((p) => p.id !== state.currentPoemId);
+      const pool = candidates.length > 0 ? candidates : state.poems;
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      showToast(`오늘의 추천 시: "${picked.title}"`);
+      openPoemReader(picked.id);
+    }
+
+    /**
+     * 모든 필터 초기화
+     */
+    function resetAllFilters() {
+      state.selectedCategory = '전체';
+      state.searchQuery = '';
+      state.onlyFavorites = false;
+      els.searchInput.value = '';
+      updateSavedBadge();
+      renderCategoryTabs();
+      renderPoemGrid();
+    }
+
+    /**
+     * 이벤트 리스너 등록
+     */
+    function bindEvents() {
+      els.themeToggleBtn.addEventListener('click', toggleTheme);
+      els.homeBtn.addEventListener('click', closePoemReader);
+      els.backToLibraryBtn.addEventListener('click', closePoemReader);
+      els.randomPoemBtn.addEventListener('click', openRandomPoem);
+
+      els.savedFilterBtn.addEventListener('click', () => {
+        state.onlyFavorites = !state.onlyFavorites;
+        updateSavedBadge();
+        if (!els.readerView.classList.contains('hidden')) {
+          closePoemReader();
+        } else {
+          renderPoemGrid();
+        }
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderPoemGrid();
+      });
+
+      els.resetFiltersBtn.addEventListener('click', resetAllFilters);
+      els.emptyResetBtn.addEventListener('click', resetAllFilters);
+
+      // 감상 도구 버튼들
+      els.fontDecreaseBtn.addEventListener('click', () => {
+        if (state.fontSizeIndex > 0) {
+          state.fontSizeIndex -= 1;
+          saveStorage(STORAGE_KEYS.FONT_IDX, state.fontSizeIndex);
+          applyReaderTypography();
+        }
+      });
+
+      els.fontIncreaseBtn.addEventListener('click', () => {
+        if (state.fontSizeIndex < FONT_SIZES.length - 1) {
+          state.fontSizeIndex += 1;
+          saveStorage(STORAGE_KEYS.FONT_IDX, state.fontSizeIndex);
+          applyReaderTypography();
+        }
+      });
+
+      els.verticalToggleBtn.addEventListener('click', () => {
+        state.isVertical = !state.isVertical;
+        applyReaderTypography();
+        showToast(state.isVertical ? '세로쓰기로 전환했어요' : '가로쓰기로 전환했어요');
+      });
+
+      els.focusModeBtn.addEventListener('click', () => {
+        setFocusMode(!state.isFocusMode);
+      });
+
+      els.speakPoemBtn.addEventListener('click', toggleSpeakCurrentPoem);
+      els.copyPoemBtn.addEventListener('click', copyCurrentPoem);
+
+      els.detailFavoriteBtn.addEventListener('click', () => {
+        if (state.currentPoemId) toggleFavorite(state.currentPoemId);
+      });
+
+      els.deleteCustomPoemBtn.addEventListener('click', deleteCurrentCustomPoem);
+
+      // 시 등록 모달 이벤트
+      els.openWriteModalBtn.addEventListener('click', openWriteModal);
+      els.closeWriteModalBtn.addEventListener('click', closeWriteModal);
+      els.cancelWriteBtn.addEventListener('click', closeWriteModal);
+      els.writeModal.addEventListener('click', (e) => {
+        if (e.target === els.writeModal) closeWriteModal();
+      });
+      els.writePoemForm.addEventListener('submit', handleCreatePoem);
+
+      // ESC 키로 모달 닫기 또는 집중 모드 해제
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!els.writeModal.classList.contains('hidden')) {
+            closeWriteModal();
+          } else if (state.isFocusMode) {
+            setFocusMode(false);
+          }
+        }
+      });
+    }
+
+    // 앱 초기화 실행
+    function initApp() {
+      initTheme();
+      updateTimeGreeting();
+      loadPoems();
+      renderCategoryTabs();
+      renderPoemGrid();
+      bindEvents();
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
